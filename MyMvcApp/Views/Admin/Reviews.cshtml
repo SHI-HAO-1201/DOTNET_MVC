@@ -1,6 +1,6 @@
 @model MyMvcApp.Models.AdminReviewsViewModel
 @{ ViewData["Title"] = "Đánh giá"; }
-<div class="admin-page-heading"><div><div class="admin-eyebrow">CHĂM SÓC TRẢI NGHIỆM</div><h1>Đánh giá khách hàng</h1><p>Đánh giá từ trang chi tiết xe; phản hồi, ẩn hoặc xóa nội dung tại đây.</p></div></div>
+<div class="admin-page-heading"><div><div class="admin-eyebrow">CHĂM SÓC TRẢI NGHIỆM</div><h1>Đánh giá khách hàng</h1><p>Đọc phản hồi khách gửi từ khu vực tài khoản, trả lời hoặc ẩn nội dung tại đây.</p></div></div>
 @if (TempData["AdminSuccess"] is string success) { <div class="alert alert-success">@success</div> }
 @if (TempData["AdminError"] is string error) { <div class="alert alert-danger">@error</div> }
 <div class="admin-stat-grid admin-stat-grid-compact"><div class="admin-mini-stat"><span>Điểm trung bình</span><strong>@Model.AverageRating.ToString("0.0") <span class="stars">☆☆☆☆☆</span></strong></div><div class="admin-mini-stat"><span>Tổng đánh giá</span><strong>@Model.Reviews.Count</strong></div><div class="admin-mini-stat"><span>Chờ phản hồi</span><strong class="text-warning">@Model.Statistics.PendingReviews</strong></div><div class="admin-mini-stat"><span>Đánh giá 5 sao</span><strong>@Model.FiveStarCount</strong></div></div>

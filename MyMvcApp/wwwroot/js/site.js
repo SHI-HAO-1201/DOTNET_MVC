@@ -134,6 +134,7 @@
                 image.src = item.image;
                 image.alt = item.name;
                 const details = document.createElement("div");
+                details.className = "cart-item-info";
                 const name = document.createElement("h3");
                 name.textContent = item.name;
                 const quantity = document.createElement("span");
@@ -154,16 +155,20 @@
                 increase.setAttribute("aria-label", `Tăng số lượng ${item.name}`);
                 increase.textContent = "+";
                 quantityControls.append(decrease, increase);
+                const itemActions = document.createElement("div");
+                itemActions.className = "cart-item-actions";
+                itemActions.append(quantity, quantityControls);
                 const price = document.createElement("div");
                 price.className = "cart-price";
                 price.textContent = formatPrice(item.price * item.quantity);
-                details.append(name, quantity, quantityControls, price);
+                details.append(name, itemActions);
                 const remove = document.createElement("button");
                 remove.type = "button";
+                remove.className = "cart-remove-button";
                 remove.dataset.remove = item.id;
                 remove.setAttribute("aria-label", `Xóa ${item.name}`);
                 remove.innerHTML = '<i class="bi bi-trash"></i>';
-                row.append(image, details, remove);
+                row.append(image, details, price, remove);
                 itemsContainer.append(row);
             });
             document.querySelector("#cart-subtotal").textContent = formatPrice(total);
@@ -220,8 +225,13 @@
                 });
             }
             saveCart(cart);
-            addButton.innerHTML = '<i class="bi bi-check2"></i>';
-            window.setTimeout(() => addButton.innerHTML = '<i class="bi bi-bag-plus"></i>', 1200);
+            if (addButton.classList.contains("detail-add-cart")) {
+                addButton.classList.add("is-added");
+                window.setTimeout(() => addButton.classList.remove("is-added"), 1200);
+            } else {
+                addButton.innerHTML = '<i class="bi bi-check2"></i>';
+                window.setTimeout(() => addButton.innerHTML = '<i class="bi bi-bag-plus"></i>', 1200);
+            }
         }
 
         const removeButton = event.target.closest("[data-remove]");

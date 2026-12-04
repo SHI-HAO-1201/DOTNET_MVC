@@ -1,0 +1,77 @@
+@model MyMvcApp.Models.AdminCounterOrderInput
+@{
+    ViewData["Title"] = "Đặt hàng tại quầy";
+    var products = ViewData["CounterOrderProducts"] as IReadOnlyList<MyMvcApp.Data.Motorcycle> ?? Array.Empty<MyMvcApp.Data.Motorcycle>();
+}
+
+<div class="admin-page-heading counter-order-heading">
+    <div><div class="admin-eyebrow">BÁN HÀNG TRỰC TIẾP</div><h1>Đặt hàng tại quầy</h1><p>Tạo đơn cho khách mua trực tiếp và cập nhật tồn kho sau khi xác nhận.</p></div>
+    <a asp-action="Orders" class="admin-button admin-button-light"><i class="bi bi-receipt"></i> Danh sách đơn hàng</a>
+</div>
+
+@if (TempData["AdminError"] is string error) { <div class="alert alert-danger"><i class="bi bi-exclamation-circle-fill me-2"></i>@error</div> }
+
+@if (products.Count == 0)
+{
+    <section class="admin-panel counter-order-empty"><div class="admin-empty-state"><i class="bi bi-bicycle"></i><strong>Hiện không có xe còn hàng để bán</strong><span>Nhập thêm xe vào kho trước khi tạo đơn tại quầy.</span><a asp-action="InventoryReceipts" class="admin-button admin-button-primary mt-2"><i class="bi bi-arrow-left-right"></i> Mở phiếu nhập kho</a></div></section>
+}
+else
+{
+    <form asp-action="CreateCounterOrder" method="post" class="counter-order-layout">
+        <section class="admin-panel counter-order-panel">
+            <div class="counter-order-section-heading"><span class="counter-order-icon customer-icon"><i class="bi bi-person-vcard"></i></span><div><span>THÔNG TIN MUA HÀNG</span><h2>Thông tin khách hàng</h2><p>Nhập thông tin liên hệ để lưu đơn vào hồ sơ khách.</p></div></div>
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger counter-order-validation"></div>
+            <div class="counter-order-fields">
+                <label class="admin-field">Họ và tên<input asp-for="FullName" class="admin-input" autocomplete="name" placeholder="Tên khách hàng" required /></label>
+                <label class="admin-field">Số điện thoại<input asp-for="Phone" class="admin-input" type="tel" autocomplete="tel" placeholder="09xx xxx xxx" required /></label>
+                <label class="admin-field">Email<input asp-for="Email" class="admin-input" type="email" autocomplete="email" placeholder="khach@example.com" required /></label>
+                <label class="admin-field full-field">Địa chỉ nhận xe <small class="counter-order-optional">Không bắt buộc · mặc định nhận tại quầy</small><input asp-for="Address" class="admin-input" autocomplete="street-address" placeholder="Nhận xe tại quầy" /></label>
+            </div>
+        </section>
+
+        <section class="admin-panel counter-order-panel counter-order-product-panel">
+            <div class="counter-order-section-heading"><span class="counter-order-icon product-icon"><i class="bi bi-bag-plus"></i></span><div><span>CHI TIẾT ĐƠN</span><h2>Sản phẩm mua tại quầy</h2><p>Chỉ hiển thị xe đang kinh doanh và còn hàng.</p></div></div>
+            <div class="counter-order-product-fields">
+                <label class="admin-field">Mẫu xe
+                    <select asp-for="MotorcycleId" class="admin-select" id="counter-product" required>
+                        <option value="">-- Chọn mẫu xe --</option>
+                        @foreach (var product in products)
+                        {
+                            <option value="@product.Id" data-price="@product.Price" data-stock="@product.StockQuantity" selected="@(Model.MotorcycleId == product.Id ? "selected" : null)">@product.Name · @product.Code — @product.StockQuantity xe</option>
+                        }
+                    </select>
+                </label>
+                <label class="admin-field">Số lượng
+                    <input asp-for="Quantity" class="admin-input" id="counter-quantity" type="number" min="1" max="100" step="1" inputmode="numeric" required />
+                </label>
+            </div>
+            <div class="counter-order-stock"><i class="bi bi-box-seam"></i><span id="counter-stock-label">Chọn xe để xem tồn kho</span></div>
+            <div class="counter-order-summary"><span><i class="bi bi-calculator"></i> Tạm tính</span><strong id="counter-total">0 ₫</strong><small>Giá lấy theo danh mục xe hiện tại. Đơn được tạo ở trạng thái đang xử lý.</small></div>
+            <div class="counter-order-actions"><a asp-action="Customers" class="admin-button admin-button-light">Hủy</a><button class="admin-button admin-button-primary" type="submit"><i class="bi bi-check2-circle"></i> Tạo đơn tại quầy</button></div>
+        </section>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const product = document.querySelector("#counter-product");
+            const quantity = document.querySelector("#counter-quantity");
+            const stockLabel = document.querySelector("#counter-stock-label");
+            const totalLabel = document.querySelector("#counter-total");
+            if (!product || !quantity || !stockLabel || !totalLabel) return;
+            const formatCurrency = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
+            const updateSummary = () => {
+                const option = product.selectedOptions[0];
+                const price = Number(option?.dataset.price) || 0;
+                const stock = Number(option?.dataset.stock) || 0;
+                quantity.max = String(Math.min(stock, 100));
+                stockLabel.textContent = option?.value ? `Còn ${stock} xe trong kho` : "Chọn xe để xem tồn kho";
+                totalLabel.textContent = `${formatCurrency.format(price * (Number(quantity.value) || 0))} ₫`;
+            };
+            product.addEventListener("change", updateSummary);
+            quantity.addEventListener("input", updateSummary);
+            updateSummary();
+        })();
+    </script>
+}
