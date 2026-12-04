@@ -3,10 +3,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using MyMvcApp.Data;
 
-var repairMotorcycleImages = args.Contains("--repair-motorcycle-images", StringComparer.OrdinalIgnoreCase);
-var builder = WebApplication.CreateBuilder(args
-    .Where(argument => !string.Equals(argument, "--repair-motorcycle-images", StringComparison.OrdinalIgnoreCase))
-    .ToArray());
+var builder = WebApplication.CreateBuilder(args);
 if (args.Contains("--create-admin", StringComparer.OrdinalIgnoreCase))
 {
     var adminStore = new MyMvcApp.Services.SharedAdminStore(builder.Configuration);
@@ -17,10 +14,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
 // Add services to the container.
-builder.Services.AddControllersWithViews().AddRazorOptions(options =>
-{
-    options.ViewLocationFormats.Insert(0, "/Views/User/{1}/{0}.cshtml");
-});
+builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton<MyMvcApp.Services.SharedAdminStore>();
 var databaseDirectory = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 Directory.CreateDirectory(databaseDirectory);
@@ -47,16 +41,6 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
-
-if (repairMotorcycleImages)
-{
-    await using var repairScope = app.Services.CreateAsyncScope();
-    var database = repairScope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await database.Database.MigrateAsync();
-    await database.Database.ExecuteSqlRawAsync(MotorcycleImageCatalog.RepairSql);
-    Console.WriteLine("Đã cập nhật ảnh cho các xe Winner X, Honda CBR650R và Ducati Panigale V2.");
-    return;
-}
 
 await DatabaseInitializer.InitializeAsync(app.Services);
 

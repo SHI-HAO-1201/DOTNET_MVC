@@ -51,32 +51,10 @@ public sealed class Motorcycle
         && AvailabilityStatus == MotorcycleAvailabilityStatus.ForSale
         && StockQuantity > 0;
 
-    public string ImageUrl
-    {
-        get
-        {
-            var legacyImage = GetReplacementForBrokenCatalogImage();
-            if (legacyImage is not null) return legacyImage;
-
-            return Uri.TryCreate(Image, UriKind.Absolute, out var imageUri)
-                && (imageUri.Scheme == Uri.UriSchemeHttp || imageUri.Scheme == Uri.UriSchemeHttps)
-                    ? Image
-                    : Image.StartsWith("photo-", StringComparison.Ordinal)
-                        ? $"https://images.unsplash.com/{Image}?auto=format&fit=crop&w=1200&q=85"
-                        : "/images/motorcycle-placeholder.svg";
-        }
-    }
-
-    private string? GetReplacementForBrokenCatalogImage()
-    {
-        var replacement = Name.Contains("Winner X", StringComparison.OrdinalIgnoreCase)
-            ? "https://files01.danhgiaxe.com/x9HeUF6kgQ8BPVY7W5K1tqazmX0%3D/fit-in/2560x0/20240214/gia-xe-honda-winner-x-2024-01-225109.jpeg"
-            : Name.Contains("CBR650R", StringComparison.OrdinalIgnoreCase)
-                ? "https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85"
-                : Name.Contains("Panigale V2", StringComparison.OrdinalIgnoreCase)
-                    ? "https://mediahouse.ducati.com/wp-content/uploads/2025/10/7ce46cb2397b6477d8a19981cdbadf6c-m.jpg.webp?t=1791059376"
-                    : null;
-
-        return replacement;
-    }
+    public string ImageUrl => Uri.TryCreate(Image, UriKind.Absolute, out var imageUri)
+        && (imageUri.Scheme == Uri.UriSchemeHttp || imageUri.Scheme == Uri.UriSchemeHttps)
+            ? Image
+            : Image.StartsWith("photo-", StringComparison.Ordinal)
+                ? $"https://images.unsplash.com/{Image}?auto=format&fit=crop&w=1200&q=85"
+                : "/images/motorcycle-placeholder.svg";
 }
