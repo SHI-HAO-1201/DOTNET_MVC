@@ -1,0 +1,46 @@
+@model MyMvcApp.Data.Motorcycle
+@{
+    var bike = Model;
+    ViewData["Title"] = bike.Name;
+}
+<div class="container py-4">
+    @if (TempData["ContactRequestSuccess"] is string requestSuccess) { <div class="alert alert-success" role="status">@requestSuccess</div> }
+    @if (TempData["ContactRequestError"] is string requestError) { <div class="alert alert-danger" role="alert">@requestError</div> }
+    <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li><li class="breadcrumb-item"><a asp-action="Index">Mô tô</a></li><li class="breadcrumb-item active">@bike.Name</li></ol></nav>
+    <div class="row g-5 py-3">
+        <div class="col-lg-8"><div class="detail-image"><img src="@bike.ImageUrl" alt="@bike.Name" /><span class="product-tag">XE CHÍNH HÃNG</span></div></div>
+        <div class="col-lg-4"><div class="product-brand">@bike.Brand · @bike.Type</div><h1 class="detail-title">@bike.Name</h1><div class="detail-price">@bike.Price.ToString("N0") ₫</div><p class="text-secondary">Giá niêm yết đã bao gồm VAT. Hỗ trợ đăng ký, giao xe tận nơi và trả góp linh hoạt.</p>
+            <div class="detail-benefits"><div><i class="bi bi-patch-check"></i><span><strong>Chính hãng 100%</strong><small>Đầy đủ giấy tờ và nguồn gốc</small></span></div><div><i class="bi bi-shield-check"></i><span><strong>Bảo hành 24 tháng</strong><small>Bảo hành theo tiêu chuẩn hãng</small></span></div><div><i class="bi bi-truck"></i><span><strong>Giao xe toàn quốc</strong><small>Nhân viên xác nhận thời gian giao</small></span></div></div>
+            @if (bike.CanBePurchased)
+            {
+                <div class="d-flex gap-2 mt-4"><button class="btn btn-neon-danger btn-lg rounded-pill flex-grow-1 add-cart detail-add-cart" type="button" data-id="@bike.Id" data-name="@bike.Name" data-price="@bike.Price" data-image="@bike.ImageUrl"><i class="bi bi-bag-plus me-2"></i>Thêm vào giỏ</button><a class="btn btn-outline-light btn-lg rounded-pill" asp-controller="Home" asp-action="Contact" aria-label="Gọi tư vấn"><i class="bi bi-telephone"></i></a></div>
+            }
+            else if (bike.AvailabilityStatus == MyMvcApp.Data.MotorcycleAvailabilityStatus.Incoming)
+            {
+                <div class="alert alert-info mt-4"><strong>Xe đang nhập hàng.</strong> Để lại thông tin, nhân viên sẽ liên hệ bạn khi xe về.</div>
+            }
+            @if (bike.CanBePurchased) { <a asp-controller="Home" asp-action="Contact" class="text-link d-inline-block mt-3"><i class="bi bi-calendar2-check me-1"></i>Đặt lịch lái thử miễn phí</a> }
+            <div class="detail-code">Mã sản phẩm: @bike.Code <span>·</span> @(bike.CanBePurchased ? $"Còn hàng · Còn {bike.StockQuantity} xe" : "Đang nhập hàng")</div>
+        </div>
+    </div>
+    <section class="spec-section mt-5"><div class="eyebrow">THÔNG TIN XE</div><h2>Thông tin <span>sản phẩm</span></h2><div class="row g-3 mt-2"><div class="col-6 col-lg-3"><div class="spec-card"><i class="bi bi-tags"></i><small>Thương hiệu</small><strong>@bike.Brand</strong></div></div><div class="col-6 col-lg-3"><div class="spec-card"><i class="bi bi-bicycle"></i><small>Dòng xe</small><strong>@bike.Type</strong></div></div><div class="col-6 col-lg-3"><div class="spec-card"><i class="bi bi-box-seam"></i><small>Tồn kho</small><strong>@bike.StockQuantity</strong></div></div><div class="col-6 col-lg-3"><div class="spec-card"><i class="bi bi-info-circle"></i><small>Tình trạng</small><strong>@bike.AvailabilityStatus</strong></div></div></div><div class="content-panel mt-4"><h3>Mô tả xe</h3><p class="mb-0">@bike.Engine</p></div></section>
+</div>
+
+@if (bike.AvailabilityStatus == MyMvcApp.Data.MotorcycleAvailabilityStatus.Incoming)
+{
+    <section class="container pb-5" id="incoming-contact">
+        <div class="content-panel">
+            <div class="eyebrow">NHẬN TƯ VẤN KHI XE VỀ</div>
+            <h2 class="mt-2">Để lại thông tin <span>liên hệ</span></h2>
+            <p class="text-secondary">Chúng tôi chỉ dùng thông tin để liên hệ về mẫu @bike.Name.</p>
+            <form asp-action="RequestIncomingProduct" method="post" class="row g-3">
+                <input type="hidden" name="MotorcycleId" value="@bike.Id" />
+                <div class="col-md-6"><label class="form-label" for="incoming-name">Họ và tên</label><input class="form-control dark-input" id="incoming-name" name="FullName" maxlength="120" required /></div>
+                <div class="col-md-6"><label class="form-label" for="incoming-phone">Số điện thoại</label><input class="form-control dark-input" id="incoming-phone" name="Phone" type="tel" maxlength="30" autocomplete="tel" required /></div>
+                <div class="col-md-6"><label class="form-label" for="incoming-email">Email (không bắt buộc)</label><input class="form-control dark-input" id="incoming-email" name="Email" type="email" maxlength="320" autocomplete="email" /></div>
+                <div class="col-12"><label class="form-label" for="incoming-note">Ghi chú</label><textarea class="form-control dark-input" id="incoming-note" name="Note" rows="3" maxlength="1000" placeholder="Thời gian thuận tiện để liên hệ..."></textarea></div>
+                <div class="col-12"><button class="btn btn-neon-danger rounded-pill px-4" type="submit"><i class="bi bi-send me-2"></i>Gửi thông tin liên hệ</button></div>
+            </form>
+        </div>
+    </section>
+}

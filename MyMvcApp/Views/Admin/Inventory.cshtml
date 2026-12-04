@@ -1,13 +1,112 @@
 @model IReadOnlyList<MyMvcApp.Data.Motorcycle>
-@{ ViewData["Title"] = "Kho hàng"; var inventoryTotal = Model.Sum(product => product.StockQuantity); }
-<div class="admin-page-heading"><div><div class="admin-eyebrow">TỒN KHO SHOWROOM</div><h1>Quản lý kho hàng</h1><p>Nhập số lượng thực tế và lưu cho từng mẫu xe. Tồn kho ban đầu là 0.</p></div></div>
-@if (TempData["AdminSuccess"] is string success) { <div class="alert alert-success">@success</div> }
-@if (TempData["AdminError"] is string error) { <div class="alert alert-danger">@error</div> }
-<div class="admin-stat-grid admin-stat-grid-compact"><div class="admin-mini-stat"><span>Mã sản phẩm theo dõi</span><strong>@Model.Count</strong></div><div class="admin-mini-stat"><span>Tổng xe trong kho</span><strong>@inventoryTotal</strong></div><div class="admin-mini-stat"><span>Đã đặt trước</span><strong>0</strong></div><div class="admin-mini-stat"><span>Có thể bán</span><strong class="text-success">@inventoryTotal</strong></div></div>
-<section class="admin-panel"><div class="admin-toolbar"><div class="admin-search"><i class="bi bi-search"></i><input class="admin-input" type="search" placeholder="Tìm sản phẩm trong kho..." data-table-search="#inventory-table" /></div><select class="admin-select" id="inventory-status-filter" aria-label="Lọc trạng thái kho"><option value="">Tất cả trạng thái</option><option value="ForSale">Còn hàng</option><option value="Incoming">Đang nhập hàng</option></select></div><div class="admin-table-wrap"><table class="admin-table" id="inventory-table"><thead><tr><th>Sản phẩm</th><th>Mã xe</th><th>Tồn kho</th><th>Trạng thái</th><th>Cập nhật tồn</th></tr></thead><tbody>
-@foreach (var bike in Model)
-{
-    <tr data-availability="@bike.AvailabilityStatus"><td><div class="table-product"><img src="@bike.ImageUrl" alt="@bike.Name" /><span><strong>@bike.Name</strong><small>@bike.Brand · @bike.Type</small></span></div></td><td>@bike.Code</td><td><strong>@bike.StockQuantity</strong></td><td><span class="status-pill @(bike.CanBePurchased ? "status-active" : "status-pending")">@(bike.CanBePurchased ? "Còn hàng" : "Đang nhập hàng")</span></td><td><form asp-action="UpdateStock" method="post" class="d-flex gap-2 align-items-center"><input type="hidden" name="id" value="@bike.Id" /><input class="admin-input" type="number" name="stockQuantity" min="0" value="@bike.StockQuantity" aria-label="Tồn kho @bike.Name" style="max-width:100px" /><button class="admin-button admin-button-light" type="submit">Lưu tồn kho</button><a asp-action="EditProduct" asp-route-id="@bike.Id" class="admin-button admin-button-light">Trạng thái</a></form></td></tr>
+@{
+    ViewData["Title"] = "Kho hàng";
+    var inventoryTotal = Model.Sum(product => product.StockQuantity);
+    var availableProducts = Model.Count(product => product.CanBePurchased);
+    var productsToRestock = Model.Count(product => product.IsActive && product.StockQuantity == 0);
+    var hiddenProducts = Model.Count(product => !product.IsActive);
+    var activeProducts = Model.Count(product => product.IsActive);
 }
-</tbody></table></div><div class="admin-table-footer"><span>@Model.Count mã sản phẩm · Tổng tồn kho @inventoryTotal xe</span></div></section>
-@section Scripts { <script>document.querySelector('#inventory-status-filter').addEventListener('change', event => { const status = event.target.value; document.querySelectorAll('#inventory-table tbody tr[data-availability]').forEach(row => row.classList.toggle('d-none', status && row.dataset.availability !== status)); });</script> }
+
+<div class="admin-page-heading inventory-page-heading">
+    <div>
+        <div class="admin-eyebrow">VẬN HÀNH · SẢN PHẨM & TỒN KHO</div>
+        <h1>Quản lý kho hàng</h1>
+        <p>Theo dõi số xe tại showroom, kiểm tra mẫu sắp hết và lập phiếu nhập hoặc xuất.</p>
+    </div>
+    <div class="inventory-heading-actions">
+        <a asp-action="Branches" class="admin-button admin-button-light"><i class="bi bi-shop-window"></i> Chi nhánh</a>
+        <a asp-action="InventoryReceipts" class="admin-button admin-button-primary"><i class="bi bi-arrow-left-right"></i> Lập phiếu kho</a>
+    </div>
+</div>
+
+@if (TempData["AdminSuccess"] is string success) { <div class="alert alert-success inventory-alert"><i class="bi bi-check-circle-fill"></i>@success</div> }
+@if (TempData["AdminError"] is string error) { <div class="alert alert-danger inventory-alert"><i class="bi bi-exclamation-circle-fill"></i>@error</div> }
+
+<section class="inventory-location-bar">
+    <span class="inventory-location-icon"><i class="bi bi-shop"></i></span>
+    <span class="inventory-location-copy"><small>ĐANG XEM TỒN KHO</small><strong>Showroom chính</strong><span>Tồn kho đồng bộ với số lượng xe đang bán.</span></span>
+    <a asp-action="InventoryReceipts" class="inventory-location-link">Xem tồn các chi nhánh <i class="bi bi-arrow-up-right"></i></a>
+</section>
+
+<div class="inventory-overview-grid">
+    <article class="inventory-overview-card">
+        <span class="inventory-overview-icon icon-blue"><i class="bi bi-bicycle"></i></span>
+        <div><small>Mẫu xe trong danh mục</small><strong>@Model.Count</strong><span>@activeProducts mẫu đang hoạt động</span></div>
+    </article>
+    <article class="inventory-overview-card">
+        <span class="inventory-overview-icon icon-violet"><i class="bi bi-box-seam"></i></span>
+        <div><small>Tổng xe trong showroom</small><strong>@inventoryTotal</strong><span>Đơn vị xe hiện có</span></div>
+    </article>
+    <article class="inventory-overview-card">
+        <span class="inventory-overview-icon icon-green"><i class="bi bi-patch-check"></i></span>
+        <div><small>Mẫu đang có thể bán</small><strong>@availableProducts</strong><span>Còn hàng và đang hiển thị</span></div>
+    </article>
+    <article class="inventory-overview-card @(productsToRestock > 0 ? "needs-attention" : null)">
+        <span class="inventory-overview-icon icon-orange"><i class="bi bi-exclamation-triangle"></i></span>
+        <div><small>Mẫu đang hết hàng</small><strong>@productsToRestock</strong><span>@(productsToRestock > 0 ? "Cần nhập thêm để tiếp tục bán" : "Tất cả mẫu đang hoạt động đều còn hàng")</span></div>
+    </article>
+</div>
+
+<section class="admin-panel inventory-panel">
+    <header class="inventory-panel-heading">
+        <div><span class="inventory-section-kicker">DANH SÁCH SẢN PHẨM</span><h2>Tồn kho showroom chính</h2><p>Tìm mẫu xe, xem số lượng và mở phiếu kho ngay tại dòng sản phẩm.</p></div>
+        <span class="inventory-hidden-count"><i class="bi bi-eye-slash"></i> @hiddenProducts mẫu đang ẩn</span>
+    </header>
+    <div class="admin-toolbar inventory-toolbar">
+        <label class="admin-search" for="inventory-search"><i class="bi bi-search"></i><input class="admin-input" id="inventory-search" type="search" placeholder="Tìm theo tên hoặc mã xe..." /></label>
+        <select class="admin-select" id="inventory-status-filter" aria-label="Lọc trạng thái kho">
+            <option value="">Tất cả trạng thái</option><option value="available">Còn hàng</option><option value="restock">Hết hàng</option><option value="hidden">Đang ẩn</option>
+        </select>
+    </div>
+    <div class="admin-table-wrap inventory-table-wrap">
+        <table class="admin-table inventory-table" id="inventory-table">
+            <thead><tr><th>Sản phẩm</th><th>Mã xe</th><th>Số lượng hiện có</th><th>Tình trạng</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var bike in Model)
+            {
+                var stockState = !bike.IsActive ? "hidden" : bike.StockQuantity > 0 ? "available" : "restock";
+                var statusLabel = !bike.IsActive ? "Đang ẩn" : bike.StockQuantity > 0 ? "Còn hàng" : "Hết hàng";
+                <tr data-stock-state="@stockState">
+                    <td><div class="table-product inventory-product"><img src="@bike.ImageUrl" alt="@bike.Name" /><span><strong>@bike.Name</strong><small>@bike.Brand <span>·</span> @bike.Type</small></span></div></td>
+                    <td><span class="inventory-code">@bike.Code</span></td>
+                    <td><span class="inventory-current-stock @(bike.StockQuantity == 0 ? "stock-empty" : null)">@bike.StockQuantity <small>xe</small></span></td>
+                    <td><span class="inventory-status-pill @(stockState == "available" ? "is-available" : stockState == "restock" ? "is-empty" : "is-hidden")"><i class="bi @(stockState == "available" ? "bi-check-circle-fill" : stockState == "restock" ? "bi-exclamation-circle-fill" : "bi-eye-slash-fill")"></i>@statusLabel</span></td>
+                    <td><a asp-action="InventoryReceipts" asp-route-motorcycleId="@bike.Id" class="admin-button admin-button-light inventory-receipt-link"><i class="bi bi-arrow-left-right"></i> Nhập / xuất</a></td>
+                </tr>
+            }
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="5"><div class="admin-empty-state"><i class="bi bi-box-seam"></i><strong>Chưa có sản phẩm trong kho</strong><span>Thêm sản phẩm để bắt đầu theo dõi tồn kho.</span><a asp-action="CreateProduct" class="admin-button admin-button-primary mt-2"><i class="bi bi-plus-lg"></i> Thêm sản phẩm</a></div></td></tr>
+            }
+            </tbody>
+        </table>
+        <div class="inventory-no-results d-none" id="inventory-no-results"><i class="bi bi-search"></i>Không tìm thấy sản phẩm phù hợp.</div>
+    </div>
+    <footer class="inventory-table-footer"><span><strong>@activeProducts</strong> mẫu đang hoạt động <span class="inventory-footer-dot">·</span> <strong>@inventoryTotal</strong> xe tại showroom chính</span><span><i class="bi bi-info-circle"></i> Lịch sử giao dịch nằm trong mục Phiếu nhập / xuất.</span></footer>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const search = document.querySelector("#inventory-search");
+            const filter = document.querySelector("#inventory-status-filter");
+            const rows = [...document.querySelectorAll("#inventory-table tbody tr[data-stock-state]")];
+            const noResults = document.querySelector("#inventory-no-results");
+            const applyFilters = () => {
+                const query = search.value.trim().toLocaleLowerCase("vi");
+                const state = filter.value;
+                let visibleCount = 0;
+                rows.forEach((row) => {
+                    const matches = row.textContent.toLocaleLowerCase("vi").includes(query)
+                        && (!state || row.dataset.stockState === state);
+                    row.classList.toggle("d-none", !matches);
+                    if (matches) visibleCount++;
+                });
+                noResults.classList.toggle("d-none", visibleCount > 0 || rows.length === 0);
+            };
+            search.addEventListener("input", applyFilters);
+            filter.addEventListener("change", applyFilters);
+        })();
+    </script>
+}
