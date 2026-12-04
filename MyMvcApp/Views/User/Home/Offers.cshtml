@@ -1,8 +1,0 @@
-@model IReadOnlyList<MyMvcApp.Data.Promotion>
-@{ ViewData["Title"] = "Ưu đãi"; }
-<section class="page-heading"><div class="container"><div class="eyebrow">ƯU ĐÃI MOTOSPEED</div><h1>Ưu đãi <span>dành cho bạn</span></h1><p>Các chương trình đang áp dụng tại showroom.</p></div></section>
-<section class="container py-5"><div class="row g-4">
-@if (Model.Count == 0) { <div class="col-12"><div class="content-panel empty-state"><i class="bi bi-ticket-perforated"></i><h2>Chưa có ưu đãi đang áp dụng</h2><p>Hãy quay lại sau để xem chương trình mới.</p></div></div> }
-@foreach (var offer in Model) { <div class="col-md-6"><article class="content-panel h-100"><div class="eyebrow">MÃ ƯU ĐÃI: @offer.Code</div><h2>@offer.Name</h2><p class="text-secondary">@offer.Description</p><strong class="detail-price d-block">Giảm @offer.DiscountAmount.ToString("N0") ₫</strong><small class="text-secondary">Áp dụng đến @offer.EndsAtUtc.ToLocalTime().ToString("dd/MM/yyyy")</small></article></div> }
-</div></section>
-<div class="content-panel mt-5"><div class="row g-4"><div class="col-lg-4"><div class="eyebrow">CÁCH SỬ DỤNG</div><h2>Mã ưu đãi của bạn</h2></div><div class="col-lg-8"><p class="text-secondary">Ghi lại mã ưu đãi trên thẻ và trao đổi với chuyên viên khi tư vấn hoặc đặt xe. Điều kiện áp dụng cụ thể sẽ được xác nhận tại showroom theo chương trình tương ứng.</p><p class="text-secondary mb-0"><i class="bi bi-info-circle me-2 text-info"></i>Chương trình chỉ hiển thị khi đang hoạt động và nằm trong thời gian áp dụng. Vui lòng xác nhận hiệu lực trước khi giao dịch.</p></div></div></div>

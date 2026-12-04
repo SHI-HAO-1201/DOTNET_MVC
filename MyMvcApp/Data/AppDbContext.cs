@@ -15,8 +15,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<MotorcycleReview> Reviews => Set<MotorcycleReview>();
     public DbSet<StoreSetting> StoreSettings => Set<StoreSetting>();
     public DbSet<ProductContactRequest> ProductContactRequests => Set<ProductContactRequest>();
-    public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
-    public DbSet<InventoryBranch> InventoryBranches => Set<InventoryBranch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -124,30 +122,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .HasForeignKey(request => request.MotorcycleId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(request => new { request.IsContacted, request.CreatedAtUtc });
-        });
-
-        modelBuilder.Entity<InventoryMovement>(entity =>
-        {
-            entity.ToTable("InventoryMovements");
-            entity.HasIndex(movement => movement.ReceiptNumber).IsUnique();
-            entity.HasIndex(movement => new { movement.BranchName, movement.CreatedAtUtc });
-            entity.Property(movement => movement.ReceiptNumber).HasMaxLength(32).IsRequired();
-            entity.Property(movement => movement.BranchName).HasMaxLength(120).IsRequired();
-            entity.Property(movement => movement.MovementType).HasMaxLength(12).IsRequired();
-            entity.Property(movement => movement.Note).HasMaxLength(500);
-            entity.Property(movement => movement.CreatedBy).HasMaxLength(320).IsRequired();
-            entity.HasOne(movement => movement.Motorcycle)
-                .WithMany()
-                .HasForeignKey(movement => movement.MotorcycleId)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        modelBuilder.Entity<InventoryBranch>(entity =>
-        {
-            entity.ToTable("InventoryBranches");
-            entity.HasIndex(branch => branch.Name).IsUnique();
-            entity.Property(branch => branch.Name).HasMaxLength(120).IsRequired();
-            entity.Property(branch => branch.Address).HasMaxLength(300);
         });
     }
 }
